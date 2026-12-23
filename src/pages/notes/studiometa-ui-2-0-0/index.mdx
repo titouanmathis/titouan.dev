@@ -1,0 +1,227 @@
+---
+date: 2026-12-23
+title: What's new in @studiometa/ui 2.0
+description: '@studiometa/ui 2.0 moves to js-toolkit 4, removes the components that had a newer equivalent, and brings native-scroll carousels, accessible tabs, a rewritten Fetch and a GSAP package. What changes and how to upgrade from 1.x.'
+tags: studiometa-ui, components, progressive-enhancement, javascript, release
+---
+
+# What's new in @studiometa/ui 2.0
+
+<MetaInfo class="block">23/12/2026 in #studiometa-ui #release</MetaInfo>
+
+[`@studiometa/ui`](https://ui.studiometa.dev) is our library of unstyled components for server-rendered sites. Version 2.0 runs on [`@studiometa/js-toolkit` 4](/notes/studiometa-js-toolkit-4-0-0) and removes the components that had a newer equivalent in 1.x. It is a breaking release: some components only need a new name, while sliders need new CSS. This note covers what replaces what, the components that changed the most, and the order I would follow to upgrade.
+
+import demoCarousel from './demo-carousel.twig?raw';
+import demoMarquee from './demo-marquee.twig?raw';
+import demoTs from './demo.ts?raw';
+import demoGsap from './demo-gsap.twig?raw';
+import demoGsapTs from './demo-gsap.ts?raw';
+
+:::warning[Upgrading]
+
+`npm install @studiometa/ui` now installs 2.x, which requires `@studiometa/js-toolkit` 4. Upgrade both together, or pin `@studiometa/ui@1` and `@studiometa/js-toolkit@3`. If you use the Twig templates, keep the Composer package on the same major version as the npm one.
+
+:::
+
+## One component per job
+
+Version 1.x ended up with two ways to build a modal, a slider or an AJAX navigation. Version 2.0 keeps one:
+
+<div class="overflow-x-auto">
+  <table class="w-full">
+    <thead>
+      <tr>
+        <th class="border-b border-current py-2 pr-4 text-left align-top">1.x</th>
+        <th class="border-b border-current py-2 pl-4 text-left align-top">2.0</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>Accordion</code>, <code>AccordionItem</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>DisclosureGroup</code>, <code>Disclosure</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>Modal</code>, <code>Panel</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Dialog</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>Slider</code> and its children
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Carousel</code> and its children
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>Frame</code> and its children
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Fetch</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>ScrollAnimation</code> and its variants
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Motion</code>, in <code>@studiometa/ui-motion</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>LargeText</code>, <code>CircularMarquee</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Marquee</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>LazyInclude</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>Defer</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>AnchorScrollTo</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>ScrollTo</code>
+        </td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">
+          <code>PrefetchWhenOver</code>
+        </td>
+        <td class="py-2 pl-4 text-left align-top">
+          <code>PrefetchOnInteraction</code>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+The last three are renames. `PrefetchOnInteraction` also fixes a gap: it reacts to touch and keyboard focus, where `PrefetchWhenOver` only knew about the mouse.
+
+The package itself no longer has any runtime dependency besides its js-toolkit peer.
+
+## A complete Carousel
+
+[`Carousel`](https://ui.studiometa.dev/reference/items/Carousel/) scrolls natively and snaps with CSS. In 2.0 it gains the controls that `Slider` had (dots, count, progress) along with thumbnails and an autoplay button. Registering `Carousel` registers them all.
+
+<UiPlayground client:visible html={demoCarousel} script={demoTs} height="360px"></UiPlayground>
+
+It also takes on more of the accessibility work. Slides outside the track become `inert`, the current dot carries `aria-current="true"`, and dots and thumbnails with no name receive one. A carousel without a label logs a warning, because only you can write that label.
+
+Coming from `Slider`, the CSS is the part you cannot skip. `Slider` moved its slides with a transform inside a clipped root. `Carousel` scrolls, so the overflow moves to the track:
+
+```css
+[data-component~='CarouselWrapper'] {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+[data-component~='CarouselItem'] {
+  flex: none;
+  scroll-snap-align: center;
+}
+```
+
+## Tabs follow the WAI-ARIA pattern
+
+[`Tabs`](https://ui.studiometa.dev/reference/items/Tabs/) is rewritten on the [WAI-ARIA Tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). Arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> move between tabs, and closed panels use the `hidden` property. The markup needs a new `list` ref around the buttons, with a label:
+
+```html
+<div data-component="Tabs">
+  <div data-ref="list" role="tablist" aria-label="Product details">
+    <button type="button" role="tab" data-ref="btn[]" aria-selected="true" tabindex="0">
+      Description
+    </button>
+    <button type="button" role="tab" data-ref="btn[]" aria-selected="false" tabindex="-1">
+      Reviews
+    </button>
+  </div>
+  <div role="tabpanel" data-ref="content[]" tabindex="0">…</div>
+  <div role="tabpanel" data-ref="content[]" tabindex="0" hidden>…</div>
+</div>
+```
+
+The `styles` option is gone. Style the open tab with `[aria-selected='true']`.
+
+## The component publishes, CSS draws
+
+`Marquee` and `Cursor` used to write a hardcoded transform. They now publish custom properties and leave the visual to your stylesheet. Both elements below use the same [`Marquee`](https://ui.studiometa.dev/reference/items/Marquee/) component, one with a translation and the other with a rotation:
+
+<UiPlayground client:visible html={demoMarquee} script={demoTs} height="220px"></UiPlayground>
+
+```html
+<div data-component="Marquee">
+  <span style="transform: translateX(calc(var(--marquee-progress, 0) * -100%))">…</span>
+</div>
+```
+
+The automatic movement stops when the visitor prefers reduced motion. The movement caused by their own scroll continues.
+
+## Fetch handles history properly
+
+[`Fetch`](https://ui.studiometa.dev/reference/items/Fetch/) turns a link or a form into an AJAX update. In 1.x, every `Fetch` with the `history` option reacted to the back button on its own, so several instances could race to update the same region. In 2.0, one coordinator per page sends a single request.
+
+Forms also behave like native ones: the clicked submit button is included, and `formaction` and `formmethod` are respected.
+
+If you listen to its events, check these two:
+
+- `fetch-update` is gone. Use `fetch-update-after` for code that runs once the DOM has changed.
+- `fetch-after` is now always the last event, emitted exactly once with an `outcome` of `ok`, `error` or `aborted`.
+
+I hit the first one myself: the drawer in my [cart drawer article](/articles/shopify-ajax-cart-drawer) stopped opening when its demo moved to 2.0. Nothing appeared in the console, because listening to an event that never fires is not an error. Search your templates for `fetch-update` before you upgrade.
+
+## Animations with Motion or GSAP
+
+Scroll animations now live in optional packages, so the core library ships no animation engine. [`@studiometa/ui-motion`](https://ui.studiometa.dev/reference/items/Motion/) wraps [Motion](https://motion.dev), and the new [`@studiometa/ui-gsap`](https://ui.studiometa.dev/reference/items/Gsap/) wraps [GSAP](https://gsap.com), including timelines and ScrollTrigger:
+
+<UiPlayground client:visible html={demoGsap} script={demoGsapTs} height="220px"></UiPlayground>
+
+```html
+<section data-component="GsapTimeline" data-option-autoplay>
+  <h2 data-component="GsapStep" data-option-from='{ "opacity": 0, "y": 24 }'>…</h2>
+  <p data-component="GsapStep" data-option-from='{ "opacity": 0, "x": -24 }' data-option-at="<">
+    …
+  </p>
+</section>
+```
+
+## Also new
+
+- [`Sheet`](https://ui.studiometa.dev/reference/items/Sheet/), a swipeable bottom sheet driven by native scrolling, is available as a preview. Its API may still change.
+- [`FigureGlide`](https://ui.studiometa.dev/reference/items/FigureGlide/) requests images from a [Glide](https://glide.thephpleague.com) server at the size they are displayed.
+- Each package ships an [agent skill](https://agentskills.io) that matches the installed version. Run `npx skills experimental_sync` to link them into your project.
+
+## Upgrading from 1.x
+
+The [migration guide](https://ui.studiometa.dev/migration-guides/1.0-2.0/) covers every component. I would go in this order:
+
+1. Read the [js-toolkit migration guide](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4), which is the larger half of the work if you have custom components.
+2. Replace the removed components and apply the renames from the table above.
+3. Move the CSS of every former `Slider`.
+4. Update event listeners. `event.detail` is now a plain object, so `event.detail[0]` becomes a named property such as `event.detail.index`.
+5. Open the browser console and fix the warnings. The library reports missing labels and invalid options there.
+
+The release candidates already run in production.
+
+## Links
+
+- [`@studiometa/ui` documentation](https://ui.studiometa.dev) and its [changelog](https://github.com/studiometa/ui/blob/main/CHANGELOG.md)
+- [Migration guide from 1.x to 2.x](https://ui.studiometa.dev/migration-guides/1.0-2.0/)
+- [What's new in `@studiometa/js-toolkit` 4.0](/notes/studiometa-js-toolkit-4-0-0)

@@ -2,7 +2,7 @@
   data-component="Action"
   data-on:fetch-before="Transition(#cart-loader) -> target.enter()"
   data-on:fetch-after="Transition(#cart-loader) -> target.leave()"
-  data-on:fetch-update="Dialog(#cart-dialog) -> target.open()"
+  data-on:fetch-update-after="Dialog(#cart-dialog) -> target.open()"
   class="space-y-6">
   <header class="flex items-center justify-between gap-4">
     <span class="font-bold">My shop</span>

@@ -9,6 +9,12 @@ tags: studiometa-ui, autoloading, progressive-enhancement, javascript, release
 
 <MetaInfo class="block">06/08/2026 in #studiometa-ui #release</MetaInfo>
 
+:::info[Version 2.0 is out]
+
+This note describes the 1.x versions. Some of the components and attributes below were renamed or removed since: see [what's new in `@studiometa/ui` 2.0](/notes/studiometa-ui-2-0-0).
+
+:::
+
 [`@studiometa/ui`](https://ui.studiometa.dev) 1.10.0 is less about new components and more about **how you load the library**. The headline is autoloading: drop one `<script type="module">` on a page and every component mounts itself from its `data-component` attribute, with no bundler and no manual registration. It ships a new [`@studiometa/ui/autoload`](https://ui.studiometa.dev/guide/autoloading/) entry powered by [`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev), adds a new [`@studiometa/ui-mapbox`](https://ui.studiometa.dev/reference/items/MapboxMap/) package for building Mapbox maps, introduces a [`Toaster`](https://ui.studiometa.dev/reference/items/Toaster/) notifications component, and modernises the build under the hood.
 
 import demoToaster from './demo-toaster.twig?raw';

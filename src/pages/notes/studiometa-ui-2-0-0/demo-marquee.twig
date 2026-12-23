@@ -1,0 +1,29 @@
+<div class="grid gap-6 pt-8">
+  <div
+    data-component="Marquee"
+    data-option-speed="0.15"
+    class="flex overflow-hidden text-4xl font-bold whitespace-nowrap">
+    <span
+      class="shrink-0 pr-8"
+      style="transform: translateX(calc(var(--marquee-progress, 0) * -100%))">
+      Driven by a custom property
+    </span>
+    <span
+      aria-hidden="true"
+      class="shrink-0 pr-8"
+      style="transform: translateX(calc(var(--marquee-progress, 0) * -100%))">
+      Driven by a custom property
+    </span>
+    <span
+      aria-hidden="true"
+      class="shrink-0 pr-8"
+      style="transform: translateX(calc(var(--marquee-progress, 0) * -100%))">
+      Driven by a custom property
+    </span>
+  </div>
+  <div data-component="Marquee" data-option-speed="0.15" class="justify-self-center">
+    <div
+      class="w-16 h-16 rounded-xl bg-blue-500"
+      style="rotate: calc(var(--marquee-progress, 0) * 360deg)"></div>
+  </div>
+</div>

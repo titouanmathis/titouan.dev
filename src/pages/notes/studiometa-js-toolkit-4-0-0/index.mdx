@@ -1,0 +1,215 @@
+---
+date: 2026-12-23
+title: What's new in @studiometa/js-toolkit 4.0
+description: '@studiometa/js-toolkit 4.0 is a rewrite built on one rule: a component exists because its element is in the page and its class is registered. What changes, what gets slower and how to upgrade from 3.x.'
+tags: js-toolkit, javascript, progressive-enhancement, release
+---
+
+# What's new in @studiometa/js-toolkit 4.0
+
+<MetaInfo class="block">23/12/2026 in #js-toolkit #release</MetaInfo>
+
+[`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev) is the small framework we use to attach JavaScript classes to server-rendered HTML through `data-component` attributes. Version 4.0 is a rewrite with breaking changes and no compatibility layer. In exchange, a component can now be added, moved or removed at any time without its parent having to know. This note covers what changes in your code, what gets slower, and how to upgrade from 3.x.
+
+import demoTwig from './demo.twig?raw';
+import demoJs from './demo.js?raw';
+
+:::warning[Upgrading]
+
+`npm install @studiometa/js-toolkit` now installs 4.x. If your project is not ready, pin `@studiometa/js-toolkit@3`: its documentation lives at [js-toolkit-v3.studiometa.dev](https://js-toolkit-v3.studiometa.dev).
+
+:::
+
+## The DOM is the component tree
+
+In 3.x, a parent component created its children. A child added after the parent had mounted needed extra wiring, and a child that needed its parent had to handle the case where the parent was not ready yet.
+
+In 4.0, an instance exists because its element is in the document and its class is registered. A single `MutationObserver` watches the page and mounts or unmounts components as elements come and go. There is no `createApp()`, no `$parent` and no `$children`.
+
+Add a task below. The new `<li>` is a plain DOM insertion, and its **Remove** button works immediately:
+
+<UiPlayground client:visible html={demoTwig} script={demoJs} height="320px"></UiPlayground>
+
+Here is the whole script:
+
+```js
+import { Base, registerComponent } from '@studiometa/js-toolkit';
+
+class TodoItem extends Base {
+  static config = { name: 'TodoItem', refs: ['remove'] };
+
+  onRemoveClick() {
+    this.$emit('remove');
+  }
+}
+
+class TodoList extends Base {
+  static config = {
+    name: 'TodoList',
+    refs: ['add', 'list', 'template', 'count'],
+    components: { TodoItem },
+  };
+
+  onAddClick() {
+    const { list, template } = this.$refs;
+    list.append(template.content.cloneNode(true));
+    this.updateCount();
+  }
+
+  onTodoItemRemove({ target }) {
+    target.$el.remove();
+    this.updateCount();
+  }
+
+  updateCount() {
+    this.$refs.count.textContent = this.$refs.list.children.length;
+  }
+}
+
+registerComponent(TodoList);
+```
+
+The child announces what happened with `$emit()`, which dispatches a native bubbling event. The parent listens with a method named after the child and the event, `onTodoItemRemove`. The listener is delegated from the parent's root element, so later children need no binding.
+
+## Refs are live
+
+`$refs` used to be a snapshot taken on mount, refreshed by calling `$update()`. It now reads the DOM on access, and `$update()` is gone:
+
+```diff
+  this.$refs.list.append(li);
+- this.$update();
+  console.log(this.$refs.items.length); // already correct
+```
+
+A list ref keeps its `[]` suffix in both places: `refs: ['items[]']` in the config matches `data-ref="items[]"` in the markup.
+
+## Options are read-only inputs
+
+`$options` reflects the `data-option-*` attributes and can no longer be assigned. To change an option, write the attribute. To remember something the component worked out, use a class field.
+
+Two related rules will probably affect your templates:
+
+- **A boolean option only looks at the presence of its attribute.** `data-option-open="false"` now means _open_, in the same way that `disabled="false"` disables a native button. Remove the attribute to turn the option off, or write `data-option-no-open` when the option is on by default.
+- **Every option is responsive.** `data-option-columns:s="2"` works with nothing to declare in the component.
+
+## One attribute decides when a component mounts
+
+The `withMountWhenInView` and `withMountOnMediaQuery` decorators, along with the `data-load` attribute from 3.9, are replaced by `data-mount`:
+
+```html
+<div data-component="Map" data-mount="visible:200px"></div>
+<div data-component="Chat" data-mount="interaction:page"></div>
+<div data-component="Cursor" data-mount="media:(pointer: fine)"></div>
+```
+
+The same attribute controls lazy imports. With a manifest, the `Map` code below is only downloaded when a map gets close to the viewport:
+
+```js
+import { registerManifest } from '@studiometa/js-toolkit';
+
+registerManifest({
+  Map: { load: () => import('./Map.js'), mountStrategy: 'visible' },
+});
+```
+
+A component that is waiting has no instance at all. The 3.x decorators had to create one first in order to observe its element.
+
+## Sharing state with provide and inject
+
+A component can provide a value to everything below it in the DOM, and any descendant can ask for it. The API follows Vue's `provide` and `inject`:
+
+```js
+import { Base, createContext, signal } from '@studiometa/js-toolkit';
+
+const SliderContext = createContext('slider');
+
+class Slider extends Base {
+  static config = { name: 'Slider' };
+
+  index = this.$provide(SliderContext, signal(0));
+}
+
+class SliderCount extends Base {
+  static config = { name: 'SliderCount' };
+
+  async mounted() {
+    const index = await this.$inject(SliderContext);
+    this.$el.textContent = index.value + 1;
+  }
+}
+```
+
+`$inject()` returns a promise that resolves once a provider exists, so mount order no longer matters. The [shared state guide](https://js-toolkit.studiometa.dev/guide/going-further/sharing-state) shows how to subscribe to changes.
+
+## Registering many components no longer blocks the page
+
+`registerComponents()` now registers the names and returns. Matching elements are then mounted in the background, one task per element, so a page full of components stays responsive while it starts.
+
+As a consequence, instances do not exist yet on the line after the call. Await it when the following code needs them:
+
+```js
+await registerComponents(Accordion, Slider);
+getInstances('Slider'); // every Slider without a deferred mount strategy
+```
+
+## What gets faster, and what gets slower
+
+These figures come from the [benchmarks we ran against 3.x](https://github.com/studiometa/js-toolkit/blob/4.0.0/packages/js-toolkit/RATIONALE.md) while designing the new version:
+
+<div class="overflow-x-auto">
+  <table class="w-full">
+    <thead>
+      <tr>
+        <th class="border-b border-current py-2 pr-4 text-left align-top">Operation</th>
+        <th class="border-b border-current py-2 pl-4 text-left align-top">4.0 compared to 3.x</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">Mount a list of 25 children</td>
+        <td class="py-2 pl-4 text-left align-top">~3.6× faster</td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">Find descendants</td>
+        <td class="py-2 pl-4 text-left align-top">~7× faster</td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">Find an ancestor</td>
+        <td class="py-2 pl-4 text-left align-top">~8.6× faster</td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">Read a ref</td>
+        <td class="py-2 pl-4 text-left align-top">~2.5× slower</td>
+      </tr>
+      <tr>
+        <td class="py-2 pr-4 text-left align-top">Emit an event</td>
+        <td class="py-2 pl-4 text-left align-top">~1.8× slower</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+The two regressions pay for features described above: a ref read checks that its cached value is still current, and an emitted event travels up the DOM. If you read a ref many times in a loop, store it in a variable first.
+
+## Upgrading from 3.x
+
+The [migration guide](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4) lists every change with its replacement. Most of what a component does to its own markup carries over, and the code that connects components to each other is what needs rewriting.
+
+The [ESLint and Oxlint plugin](https://www.npmjs.com/package/@studiometa/eslint-plugin-js-toolkit) has a dedicated `v4` config that reports removed APIs, assignments to `$options` and shared object defaults:
+
+```js
+import { jsToolkit } from '@studiometa/eslint-plugin-js-toolkit';
+
+export default [jsToolkit.configs.v4];
+```
+
+I would start with the linter, then search the templates for boolean options written as `="false"`. The linter does not read HTML, and those options silently change meaning.
+
+The release candidates already run in production. If you use [`@studiometa/ui`](https://ui.studiometa.dev), upgrade both packages together: [version 2.0](/notes/studiometa-ui-2-0-0) requires js-toolkit 4.
+
+## Links
+
+- [`@studiometa/js-toolkit` documentation](https://js-toolkit.studiometa.dev) and its [changelog](https://github.com/studiometa/js-toolkit/blob/main/CHANGELOG.md)
+- [Migration guide from 3.x to 4.x](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4)
+- [Mount strategies](https://js-toolkit.studiometa.dev/guide/going-further/mount-strategies)
+- [What's new in `@studiometa/ui` 2.0](/notes/studiometa-ui-2-0-0)
