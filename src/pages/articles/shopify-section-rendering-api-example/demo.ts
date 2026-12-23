@@ -1,5 +1,7 @@
 import { registerComponents } from '@studiometa/js-toolkit';
-import { Action, FetchShopifySection, Transition } from '@studiometa/ui';
+import { Action } from '@studiometa/ui/Action';
+import { FetchShopifySection } from '@studiometa/ui/FetchShopifySection';
+import { Transition } from '@studiometa/ui/Transition';
 
 // --- Simulated Section Rendering API ----------------------------------------
 // Shopify answers `?sections=a,b` with JSON: { "a": "<html>", "b": "<html>" }.

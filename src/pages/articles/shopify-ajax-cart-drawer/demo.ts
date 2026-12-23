@@ -1,5 +1,9 @@
 import { registerComponents } from '@studiometa/js-toolkit';
-import { Action, Fetch, Dialog, ViewTransition, Transition } from '@studiometa/ui';
+import { Action } from '@studiometa/ui/Action';
+import { Fetch } from '@studiometa/ui/Fetch';
+import { Dialog } from '@studiometa/ui/Dialog';
+import { ViewTransition } from '@studiometa/ui/ViewTransition';
+import { Transition } from '@studiometa/ui/Transition';
 
 // --- Simulated Cart AJAX API ------------------------------------------------
 // Shopify's POST /cart/add.js returns the added line item (id, key, quantity,

@@ -1,5 +1,7 @@
 import { registerComponents } from '@studiometa/js-toolkit';
-import { Action, Fetch, Transition } from '@studiometa/ui';
+import { Action } from '@studiometa/ui/Action';
+import { Fetch } from '@studiometa/ui/Fetch';
+import { Transition } from '@studiometa/ui/Transition';
 
 // --- Simulated storefront ---------------------------------------------------
 // The playground has no backend, so we mock the two routes and return the HTML
