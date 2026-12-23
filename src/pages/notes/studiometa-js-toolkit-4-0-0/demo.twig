@@ -1,0 +1,29 @@
+<div data-component="TodoList" class="grid gap-4 max-w-md">
+  <div class="flex flex-row-reverse items-center justify-end gap-4">
+    <p class="font-bold">
+      <span data-ref="count">2</span> tasks
+    </p>
+    <button
+      type="button"
+      data-ref="add"
+      class="px-3 py-2 rounded bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
+      Add a task
+    </button>
+  </div>
+  <ul data-ref="list" class="grid gap-2">
+    <li data-component="TodoItem" class="flex justify-between gap-4 p-3 rounded bg-gray-500/10">
+      Read the migration guide
+      <button type="button" data-ref="remove" class="underline">Remove</button>
+    </li>
+    <li data-component="TodoItem" class="flex justify-between gap-4 p-3 rounded bg-gray-500/10">
+      Register the components
+      <button type="button" data-ref="remove" class="underline">Remove</button>
+    </li>
+  </ul>
+  <template data-ref="template">
+    <li data-component="TodoItem" class="flex justify-between gap-4 p-3 rounded bg-gray-500/10">
+      A task added after mount
+      <button type="button" data-ref="remove" class="underline">Remove</button>
+    </li>
+  </template>
+</div>

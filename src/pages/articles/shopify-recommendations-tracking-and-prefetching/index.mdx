@@ -57,12 +57,12 @@ import {
   Action,
   Fetch,
   InViewOnce,
-  PrefetchWhenOver,
+  PrefetchOnInteraction,
   PrefetchWhenVisible,
   TrackShopify,
 } from '@studiometa/ui';
 
-registerComponents(Action, Fetch, InViewOnce, PrefetchWhenVisible, PrefetchWhenOver, TrackShopify);
+registerComponents(Action, Fetch, InViewOnce, PrefetchWhenVisible, PrefetchOnInteraction, TrackShopify);
 ```
 
 On an `<a>` or `<form>`, `Fetch` triggers itself; here it sits on a `<div>` and stays idle until the `Action` calls `Fetch.fetch()`, so the request is deferred until the section is in view — the same lazy behaviour Dawn hand-rolls with an `IntersectionObserver`, without the request code. For a loading and error state, `Fetch` emits bubbling `fetch-before`, `fetch-after` and `fetch-error` events; drive a [`Transition`](https://ui.studiometa.dev/components/Transition/) from an `Action` on a parent, exactly as the [Section Rendering demo](/articles/shopify-section-rendering-api-example) does for its `#loader`.
@@ -109,7 +109,7 @@ The last touch cuts the delay when a customer follows a product link. [`Prefetch
 <a href="{{ product.url }}" data-component="PrefetchWhenVisible">{{ product.title }}</a>
 ```
 
-Its sibling `PrefetchWhenOver` prefetches on `mouseenter` instead. Both only prefetch same-origin URLs, skip the current page, and de-duplicate across the page, so they are safe to add to product links.
+Its sibling `PrefetchOnInteraction` prefetches on the first hover, press or keyboard focus instead. Both only prefetch same-origin URLs, skip the current page, and de-duplicate across the page, so they are safe to add to product links.
 
 One nice consequence: `registerComponents` adds each component to a global registry backed by a `MutationObserver`, so elements injected after startup are mounted automatically. The recommendation links `Fetch` just swapped in get `PrefetchWhenVisible` and `TrackShopify` with no extra step — you register once and both server-rendered and dynamically loaded markup are enhanced.
 

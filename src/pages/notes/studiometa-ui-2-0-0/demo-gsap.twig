@@ -1,0 +1,25 @@
+<div class="grid justify-items-start gap-6">
+  <section
+    id="intro"
+    data-component="GsapTimeline"
+    data-option-timeline='{ "defaults": { "duration": 0.6, "ease": "power3.out" } }'
+    data-option-autoplay
+    class="grid justify-items-start gap-3">
+    <h2
+      data-component="GsapStep"
+      data-option-from='{ "opacity": 0, "y": 24 }'
+      class="text-2xl font-bold">
+      A timeline from the markup
+    </h2>
+    <p data-component="GsapStep" data-option-from='{ "opacity": 0, "x": -24 }' data-option-at="<">
+      Each step declares one tween, played in DOM order.
+    </p>
+  </section>
+  <button
+    type="button"
+    data-component="Action"
+    data-on:click="GsapTimeline(#intro) -> target.restart()"
+    class="px-3 py-2 rounded bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
+    Replay
+  </button>
+</div>
