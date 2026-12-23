@@ -1,4 +1,5 @@
 import { registerComponents } from '@studiometa/js-toolkit';
-import { Action, DataModel } from '@studiometa/ui';
+import { Action } from '@studiometa/ui/Action';
+import { DataModel } from '@studiometa/ui/DataModel';
 
 registerComponents(Action, DataModel);

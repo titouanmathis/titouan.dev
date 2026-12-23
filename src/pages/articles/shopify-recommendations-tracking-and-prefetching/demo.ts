@@ -1,5 +1,8 @@
 import { registerComponents } from '@studiometa/js-toolkit';
-import { Action, Fetch, InViewOnce, TrackShopify } from '@studiometa/ui';
+import { Action } from '@studiometa/ui/Action';
+import { Fetch } from '@studiometa/ui/Fetch';
+import { InViewOnce } from '@studiometa/ui/InViewOnce';
+import { TrackShopify } from '@studiometa/ui/TrackShopify';
 
 // --- Simulated Shopify environment ------------------------------------------
 // TrackShopify publishes through window.Shopify.analytics.publish. The playground
