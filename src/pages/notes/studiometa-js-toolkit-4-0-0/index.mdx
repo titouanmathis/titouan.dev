@@ -203,7 +203,9 @@ import { jsToolkit } from '@studiometa/eslint-plugin-js-toolkit';
 export default [jsToolkit.configs.v4];
 ```
 
-I would start with the linter, then search the templates for boolean options written as `="false"`. The linter does not read HTML, and those options silently change meaning.
+Since version 4.1 of the plugin, `eslint --fix` or `oxlint --fix` also rewrites the code that has a direct equivalent: `destroyed()` becomes `unmounted()`, `this.$services.enable('ticked')` becomes `this.$services.ticked.start()`, and literal object and array defaults become factories. When the replacement can behave differently, as with `$children.Foo` and `$query('Foo')`, the plugin only suggests it. The [plugin documentation](https://www.npmjs.com/package/@studiometa/eslint-plugin-js-toolkit) lists every fix and suggestion.
+
+I would commit first, run the linter with `--fix`, and work through what it still reports. Then search the templates for boolean options written as `="false"`: the linter does not read HTML, and those options silently change meaning.
 
 The release candidates already run in production. If you use [`@studiometa/ui`](https://ui.studiometa.dev), upgrade both packages together: [version 2.0](/notes/studiometa-ui-2-0-0) requires js-toolkit 4.
 
